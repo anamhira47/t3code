@@ -32,11 +32,42 @@ export const RevylMacComputer = Schema.Struct({
 });
 export type RevylMacComputer = typeof RevylMacComputer.Type;
 
+export const RevylMacJobPhase = Schema.Literals([
+  "creating",
+  "waking",
+  "setting-up",
+  "copying",
+  "ready",
+  "failed",
+]);
+export type RevylMacJobPhase = typeof RevylMacJobPhase.Type;
+
+/**
+ * Bringing a Revyl Mac up for this client, run by the server so it outlives the request: create
+ * or wake the Mac, set it up, and copy a local project into it. Keyed by `workspaceRoot`, or by
+ * `computerId` when it only brings that Mac up.
+ */
+export const RevylMacJob = Schema.Struct({
+  workspaceRoot: Schema.NullOr(Schema.String),
+  computerId: Schema.NullOr(Schema.String),
+  phase: RevylMacJobPhase,
+  error: Schema.NullOr(Schema.String),
+  environmentId: Schema.NullOr(EnvironmentId),
+  /** Where the project's copy lives in the Mac. */
+  remoteWorkspaceRoot: Schema.NullOr(Schema.String),
+  /** The branch the copy is on, the base for its threads' worktrees. */
+  branch: Schema.NullOr(Schema.String),
+  /** The code of the Mac's pending T3 Connect host request, for the client to approve. */
+  hostRequestCode: Schema.NullOr(Schema.String),
+});
+export type RevylMacJob = typeof RevylMacJob.Type;
+
 export const RevylMacStatus = Schema.Struct({
   cliInstalled: Schema.Boolean,
   account: Schema.NullOr(RevylMacAccount),
   signIn: Schema.NullOr(RevylMacSignIn),
   computers: Schema.Array(RevylMacComputer),
+  jobs: Schema.Array(RevylMacJob),
 });
 export type RevylMacStatus = typeof RevylMacStatus.Type;
 
@@ -54,19 +85,21 @@ export const RevylMacActInput = Schema.Struct({
 });
 export type RevylMacActInput = typeof RevylMacActInput.Type;
 
-export const RevylMacSetUpInput = Schema.Struct({
-  computerId: TrimmedNonEmptyString,
+export const RevylMacEnsureInput = Schema.Struct({
+  /** A local project to copy into the Mac and add there; null only brings the Mac up. */
+  workspaceRoot: Schema.NullOr(TrimmedNonEmptyString),
+  title: Schema.NullOr(TrimmedNonEmptyString),
+  /** The Mac to use; null picks this account's T3 Mac, creating it when there is none. */
+  computerId: Schema.NullOr(TrimmedNonEmptyString),
   /** The verified email of the client's T3 Connect account; the Mac asks to join it. */
   connectEmail: TrimmedNonEmptyString,
 });
-export type RevylMacSetUpInput = typeof RevylMacSetUpInput.Type;
+export type RevylMacEnsureInput = typeof RevylMacEnsureInput.Type;
 
-export const RevylMacSetUpResult = Schema.Struct({
-  environmentId: EnvironmentId,
-  /** The code of the Mac's pending T3 Connect host request; null when it is already linked. */
-  hostRequestCode: Schema.NullOr(TrimmedNonEmptyString),
+export const RevylMacKeepAwakeInput = Schema.Struct({
+  computerId: TrimmedNonEmptyString,
 });
-export type RevylMacSetUpResult = typeof RevylMacSetUpResult.Type;
+export type RevylMacKeepAwakeInput = typeof RevylMacKeepAwakeInput.Type;
 
 export class RevylMacError extends Schema.TaggedError<RevylMacError>()("RevylMacError", {
   operation: Schema.String,

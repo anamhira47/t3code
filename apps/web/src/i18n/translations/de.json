@@ -23844,7 +23844,6 @@
   "8077d6efcae6cf94": "Issues werden geladen",
   "cd87cdd348f8dc82": "Issues konnten nicht geladen werden",
   "c74e3bef22f549e7": "Mac konnte nicht aufgeweckt werden",
-  "c017487c9fefcaaa": "T3 Code konnte auf dem Mac nicht eingerichtet werden",
   "c3f0858a1fcd6077": "Mac konnte nicht erstellt werden",
   "6483888f73434da1": [
     ["name"],
@@ -23862,7 +23861,6 @@
   "2d29301c27d594bd": "Revyl-Anmeldung konnte nicht gestartet werden",
   "033a81260ec1cac4": "Revyl-Konto",
   "be49e3b69f67d678": "Neuer Revyl-Mac",
-  "855de946924b4439": "Kleinbuchstaben, Ziffern und Bindestriche. Das Erstellen startet die Abrechnung in deiner Revyl-Organisation; nach 12 Stunden schläft er von selbst ein.",
   "0a839ec20c1432b9": "Wird aufgeweckt…",
   "89d80f3f1e528287": "T3 Code und Agents werden installiert…",
   "272a7a00d2a5f7d6": "Wird gesichert und gestoppt…",
@@ -23893,5 +23891,21 @@
   "baaf07d893736ec8": "Erstellen",
   "2eeedc9ef318a4ad": "revyl cloud mac computer remote rechner agents antigravity schlafen aufwecken",
   "91f71a156afddd9d": "Schlafen",
-  "aba29e77e52bca46": "Löschen"
+  "aba29e77e52bca46": "Löschen",
+  "bcecb3c0a2a03f25": "Dein Revyl-Mac wird erstellt…",
+  "95c2f79cf85edf4d": "T3 Code und Agents werden auf deinem Revyl-Mac installiert…",
+  "a95d2079bb190a9e": "Dieses Projekt wird auf deinen Revyl-Mac kopiert…",
+  "7602bea87b21e600": "Dein Revyl-Mac wird aufgeweckt…",
+  "48fe6a107315dcaf": "Der erste Start dauert einige Minuten. Deine Nachricht wird gesendet, sobald er bereit ist.",
+  "551ef6ba777fab73": "Deine Nachricht wird gesendet, sobald er bereit ist.",
+  "ad66e1e989e45785": [["environment"], " schläft"],
+  "c2b7990b78e80cee": "Seine Dateien und Threads sind gesichert. Eine Nachricht weckt ihn auf.",
+  "77cdd50ad30cda42": "Neue Threads auf Revyl-Macs ausführen",
+  "786766bc302e27f8": "Ein neuer Thread in einem Projekt auf diesem Gerät startet auf deinem Revyl-Mac, mit dem Branch und den nicht committeten Änderungen des Projekts. Der Mac wird bei der ersten Nutzung erstellt und schläft nach 30 Minuten Leerlauf ein; eine neue Nachricht weckt ihn auf.",
+  "74b86e5d293bfef2": "Kleinbuchstaben, Ziffern und Bindestriche. Das Erstellen startet die Abrechnung in deiner Revyl-Organisation; nach 30 Minuten Leerlauf schläft er ein.",
+  "5e88b465c376b664": "Ein Projekt wird kopiert…",
+  "ea29dc3ad9f37426": "Dein Revyl-Mac konnte nicht gestartet werden",
+  "8fe227835a95c32e": "Der Mac hat zu lange zum Starten gebraucht.",
+  "0d37806b83851987": "Der Mac läuft, hat sich aber nicht verbunden. Versuche es erneut.",
+  "01f021c8ece1e026": "Das Projekt ist auf dem Mac nicht erschienen."
 }

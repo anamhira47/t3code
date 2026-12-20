@@ -4702,7 +4702,8 @@ const layerWsRpc = (
           [WS_METHODS.revylMacSignOut]: () => revylMac.signOut(),
           [WS_METHODS.revylMacCreate]: (input) => revylMac.create(input),
           [WS_METHODS.revylMacAct]: (input) => revylMac.act(input),
-          [WS_METHODS.revylMacSetUp]: (input) => revylMac.setUp(input),
+          [WS_METHODS.revylMacEnsure]: (input) => revylMac.ensure(input),
+          [WS_METHODS.revylMacKeepAwake]: (input) => revylMac.keepAwake(input),
           [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
           [WS_METHODS.filesystemBrowse]: (input) =>
             workspaceEntries.browse(input).pipe(

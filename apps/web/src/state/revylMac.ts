@@ -1,8 +1,14 @@
-import { WS_METHODS } from "@t3tools/contracts";
+import {
+  WS_METHODS,
+  type EnvironmentId,
+  type RevylMacJob,
+  type RevylMacStatus,
+} from "@t3tools/contracts";
 import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcQueryAtomFamily,
 } from "@t3tools/client-runtime/state/runtime";
+import { create } from "zustand";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 
@@ -12,7 +18,7 @@ export const revylMacStatus = createEnvironmentRpcQueryAtomFamily(connectionAtom
   tag: WS_METHODS.revylMacStatus,
   staleTimeMs: 0,
   idleTtlMs: 60_000,
-  refreshIntervalMs: 15_000,
+  refreshIntervalMs: 60_000,
 });
 
 export const revylMacCommands = {
@@ -32,8 +38,22 @@ export const revylMacCommands = {
     label: "web:revyl-mac:act",
     tag: WS_METHODS.revylMacAct,
   }),
-  setUp: createEnvironmentRpcCommand(connectionAtomRuntime, {
-    label: "web:revyl-mac:set-up",
-    tag: WS_METHODS.revylMacSetUp,
+  ensure: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "web:revyl-mac:ensure",
+    tag: WS_METHODS.revylMacEnsure,
+  }),
+  keepAwake: createEnvironmentRpcCommand(connectionAtomRuntime, {
+    label: "web:revyl-mac:keep-awake",
+    tag: WS_METHODS.revylMacKeepAwake,
   }),
 };
+
+/** What the Revyl Mac coordinator last saw, for send handlers that read it without rendering. */
+export const useRevylMacClientStore = create<{
+  readonly holderEnvironmentId: EnvironmentId | null;
+  readonly status: RevylMacStatus | null;
+  readonly connectEmail: string | null;
+}>()(() => ({ holderEnvironmentId: null, status: null, connectEmail: null }));
+
+export const isRevylMacJobActive = (job: RevylMacJob) =>
+  job.phase !== "ready" && job.phase !== "failed";

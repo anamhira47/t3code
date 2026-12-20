@@ -23881,7 +23881,6 @@
   "8077d6efcae6cf94": "Chargement des tickets",
   "cd87cdd348f8dc82": "Impossible de charger les tickets",
   "c74e3bef22f549e7": "Impossible de réveiller le Mac",
-  "c017487c9fefcaaa": "Impossible de configurer T3 Code sur le Mac",
   "c3f0858a1fcd6077": "Impossible de créer le Mac",
   "6483888f73434da1": [
     "Supprimer ",
@@ -23900,7 +23899,6 @@
   "2d29301c27d594bd": "Impossible de lancer la connexion à Revyl",
   "033a81260ec1cac4": "Compte Revyl",
   "be49e3b69f67d678": "Nouveau Mac Revyl",
-  "855de946924b4439": "Lettres minuscules, chiffres et tirets. En créer un lance la facturation dans votre organisation Revyl ; il se met en veille seul après 12 heures.",
   "0a839ec20c1432b9": "Réveil…",
   "89d80f3f1e528287": "Installation de T3 Code et des agents…",
   "272a7a00d2a5f7d6": "Sauvegarde et arrêt…",
@@ -23931,5 +23929,21 @@
   "baaf07d893736ec8": "Créer",
   "2eeedc9ef318a4ad": "revyl cloud mac ordinateur distant machine agents antigravity veille réveil",
   "91f71a156afddd9d": "Mettre en veille",
-  "aba29e77e52bca46": "Supprimer"
+  "aba29e77e52bca46": "Supprimer",
+  "bcecb3c0a2a03f25": "Création de votre Mac Revyl…",
+  "95c2f79cf85edf4d": "Installation de T3 Code et des agents sur votre Mac Revyl…",
+  "a95d2079bb190a9e": "Copie de ce projet sur votre Mac Revyl…",
+  "7602bea87b21e600": "Réveil de votre Mac Revyl…",
+  "48fe6a107315dcaf": "Le premier démarrage prend quelques minutes. Votre message part dès qu'il est prêt.",
+  "551ef6ba777fab73": "Votre message part dès qu'il est prêt.",
+  "ad66e1e989e45785": [["environment"], " est en veille"],
+  "c2b7990b78e80cee": "Ses fichiers et ses fils sont enregistrés. Envoyer un message le réveille.",
+  "77cdd50ad30cda42": "Exécuter les nouveaux fils sur des Mac Revyl",
+  "786766bc302e27f8": "Un nouveau fil dans un projet de cet appareil démarre sur votre Mac Revyl, avec la branche du projet et ses modifications non validées. Le Mac est créé à la première utilisation et se met en veille après 30 minutes d'inactivité ; un nouveau message le réveille.",
+  "74b86e5d293bfef2": "Lettres minuscules, chiffres et tirets. En créer un lance la facturation dans votre organisation Revyl ; il se met en veille après 30 minutes d'inactivité.",
+  "5e88b465c376b664": "Copie d'un projet…",
+  "ea29dc3ad9f37426": "Impossible de démarrer votre Mac Revyl",
+  "8fe227835a95c32e": "Le Mac a mis trop de temps à démarrer.",
+  "0d37806b83851987": "Le Mac fonctionne mais ne s'est pas connecté. Réessayez.",
+  "01f021c8ece1e026": "Le projet n'est pas apparu sur le Mac."
 }

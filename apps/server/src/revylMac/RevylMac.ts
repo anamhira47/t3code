@@ -4,13 +4,15 @@ import {
   type RevylMacActInput,
   type RevylMacComputer,
   type RevylMacCreateInput,
-  type RevylMacSetUpInput,
-  type RevylMacSetUpResult,
+  type RevylMacEnsureInput,
+  type RevylMacJob,
+  type RevylMacKeepAwakeInput,
   type RevylMacSignIn,
   type RevylMacStatus,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { resolveCommandPath } from "@t3tools/shared/shell";
+import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -24,16 +26,68 @@ import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
 const T3_LABEL = "t3code=1";
-// A run saves its disk and stops at the end of its lifetime; the app wakes it again.
-const RUN_LIFETIME = "12h";
+// A run saves its disk and stops at the end of its lifetime. Clients extend it while the Mac's
+// threads are busy, so an idle Mac sleeps this long after its last work; a message wakes it.
+const IDLE_LIFETIME = "30m";
 const RESULT_MARKER = "T3_REVYL_RESULT ";
+const GUEST_PATH =
+  "/Users/computer/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+
+// Packs the checkout without credentials: its current branch as a git bundle, uncommitted changes
+// as a binary patch, and untracked files that are not ignored. Ignored files stay behind.
+const PACK_PROJECT_SCRIPT = String.raw`set -eu
+out="$1"
+rm -rf "$out" && mkdir -p "$out/pack"
+top=$(git rev-parse --show-toplevel)
+cd "$top"
+git symbolic-ref -q --short HEAD > "$out/pack/branch" || : > "$out/pack/branch"
+git config --get remote.origin.url > "$out/pack/origin" || : > "$out/pack/origin"
+if git rev-parse -q --verify HEAD >/dev/null; then
+  git bundle create -q "$out/pack/repo.bundle" HEAD
+  git diff HEAD --binary > "$out/pack/changes.patch"
+fi
+git ls-files --others --exclude-standard -z | tar --null -T - -czf "$out/pack/untracked.tgz"
+tar -czf "$out/project.tgz" -C "$out/pack" .
+rm -rf "$out/pack"
+printf '%s' "$top"
+`;
+
+// Unpacks a project into ~/projects in the Mac, once, and adds it to the Mac's T3 server.
+const UNPACK_PROJECT_SCRIPT = String.raw`set -euo pipefail
+export HOME=/Users/computer
+export PATH="${GUEST_PATH}"
+dest="$HOME/projects/$T3_DIR"
+if [ ! -e "$dest/.git" ]; then
+  pack=$(mktemp -d)
+  tar -xzf "$T3_PACK" -C "$pack"
+  branch=$(cat "$pack/branch")
+  branch=${"$"}{branch:-main}
+  rm -rf "$dest" && mkdir -p "$dest" && cd "$dest"
+  git init -q -b "$branch"
+  if [ -f "$pack/repo.bundle" ]; then
+    git fetch -q "$pack/repo.bundle" HEAD
+    git checkout -q -B "$branch" FETCH_HEAD
+  fi
+  origin=$(cat "$pack/origin")
+  if [ -n "$origin" ]; then git remote add origin "$origin"; fi
+  if [ -s "$pack/changes.patch" ]; then git apply --binary "$pack/changes.patch"; fi
+  tar -xzf "$pack/untracked.tgz"
+  rm -rf "$pack"
+fi
+rm -f "$T3_PACK"
+root="$dest${"$"}{T3_SUBDIR:+/$T3_SUBDIR}"
+if ! out=$(t3 project add "$root" --title "$T3_TITLE" 2>&1); then
+  case "$out" in *"already exists"*) ;; *) echo "$out" >&2; exit 1 ;; esac
+fi
+printf '${RESULT_MARKER}%s\t%s\n' "$root" "$(git -C "$dest" symbolic-ref -q --short HEAD || true)"
+`;
 
 // Runs as the Mac's `computer` user through `revyl computer exec`. Exec gives commands a workspace
 // HOME, so the script names the real one: launchd starts the service from there at every boot.
 const GUEST_SETUP_SCRIPT = String.raw`set -euo pipefail
 export HOME=/Users/computer
 cd "$HOME"
-export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="${GUEST_PATH}"
 if command -v t3 >/dev/null; then t3 update --yes >/dev/null 2>&1 || true; else curl -fsSL https://t3.codes/install.sh | sh; fi
 command -v claude >/dev/null || curl -fsSL https://claude.ai/install.sh | bash
 command -v codex >/dev/null || curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh
@@ -50,6 +104,16 @@ if ! t3 connect status --json | tr -d ' \n' | grep -q '"linked":true'; then
 fi
 printf '${RESULT_MARKER}{"environmentId":"%s","connect":%s}\n' "$(cat "$HOME/.t3/userdata/environment-id")" "$connect"
 `;
+
+// A short stable name for a local folder, for its pack and its copy's folder in the Mac.
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of text) {
+    hash ^= char.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
 
 const AuthStatusJson = Schema.Struct({
   authenticated: Schema.Boolean,
@@ -86,6 +150,7 @@ const decodeSetUpResult = Schema.decodeUnknownOption(Schema.fromJsonString(SetUp
 const decodeComputerEnvironments = Schema.decodeUnknownOption(
   Schema.fromJsonString(ComputerEnvironments),
 );
+const isRevylMacError = Schema.is(RevylMacError);
 const decodeCliError = Schema.decodeUnknownOption(Schema.fromJsonString(CliError));
 
 export class RevylMac extends Context.Service<
@@ -96,9 +161,8 @@ export class RevylMac extends Context.Service<
     readonly signOut: () => Effect.Effect<RevylMacStatus, RevylMacError>;
     readonly create: (input: RevylMacCreateInput) => Effect.Effect<RevylMacStatus, RevylMacError>;
     readonly act: (input: RevylMacActInput) => Effect.Effect<RevylMacStatus, RevylMacError>;
-    readonly setUp: (
-      input: RevylMacSetUpInput,
-    ) => Effect.Effect<RevylMacSetUpResult, RevylMacError>;
+    readonly ensure: (input: RevylMacEnsureInput) => Effect.Effect<RevylMacStatus, RevylMacError>;
+    readonly keepAwake: (input: RevylMacKeepAwakeInput) => Effect.Effect<void, RevylMacError>;
   }
 >()("t3/revylMac/RevylMac") {}
 
@@ -111,6 +175,7 @@ const make = Effect.gen(function* () {
   const mappingPath = path.join(serverConfig.stateDir, "revyl-macs.json");
   const managedCliPath = path.join(homeDirectory, ".revyl", "bin", "revyl");
   const pendingSignIn = yield* Ref.make(false);
+  const jobs = yield* Ref.make<ReadonlyMap<string, RevylMacJob>>(new Map());
 
   const failure = (operation: string, detail: string) => new RevylMacError({ operation, detail });
 
@@ -200,7 +265,7 @@ const make = Effect.gen(function* () {
 
   const status = Effect.fn("RevylMac.status")(function* () {
     if ((yield* resolveCli) === null) {
-      return { cliInstalled: false, account: null, signIn: null, computers: [] };
+      return { cliInstalled: false, account: null, signIn: null, computers: [], jobs: [] };
     }
     // Any revyl command finishes an approved sign-in; --resume also says whether it is still open.
     let signIn: RevylMacSignIn | null = null;
@@ -216,13 +281,14 @@ const make = Effect.gen(function* () {
       yield* runRevyl("status", ["auth", "status", "--json"], { allowFailure: true }),
     );
     if (Option.isNone(auth) || !auth.value.authenticated) {
-      return { cliInstalled: true, account: null, signIn, computers: [] };
+      return { cliInstalled: true, account: null, signIn, computers: [], jobs: [] };
     }
     return {
       cliInstalled: true,
       account: { email: auth.value.email ?? "", organization: auth.value.org_name ?? "" },
       signIn: null,
       computers: yield* listComputers,
+      jobs: [...(yield* Ref.get(jobs)).values()],
     };
   });
 
@@ -271,7 +337,7 @@ const make = Effect.gen(function* () {
         "--session-profile",
         "none",
         "--timeout",
-        RUN_LIFETIME,
+        IDLE_LIFETIME,
         "--wait",
         "--wait-timeout",
         "20m",
@@ -287,7 +353,7 @@ const make = Effect.gen(function* () {
       case "wake":
         yield* runRevyl(
           "wake",
-          ["computer", "start", input.computerId, "--timeout", RUN_LIFETIME, "--wait", "--json"],
+          ["computer", "start", input.computerId, "--timeout", IDLE_LIFETIME, "--wait", "--json"],
           { timeoutMs: 21 * 60_000 },
         );
         break;
@@ -308,20 +374,21 @@ const make = Effect.gen(function* () {
     return yield* status();
   });
 
-  const setUp = Effect.fn("RevylMac.setUp")(function* (input: RevylMacSetUpInput) {
-    const computer = (yield* listComputers).find((c) => c.computerId === input.computerId);
-    if (computer === undefined) return yield* failure("set-up", "No such Revyl Mac.");
+  const setUp = Effect.fn("RevylMac.setUp")(function* (
+    computer: RevylMacComputer,
+    connectEmail: string,
+  ) {
     const stdout = yield* runRevyl(
       "set-up",
       [
         "computer",
         "exec",
-        input.computerId,
+        computer.computerId,
         "--no-stream",
         "--timeout",
         "25m",
         "--env",
-        "T3_CONNECT_FOR=" + input.connectEmail,
+        "T3_CONNECT_FOR=" + connectEmail,
         "--env",
         "T3_ENV_NAME=" + (computer.name ?? "Revyl Mac"),
         "--",
@@ -339,7 +406,7 @@ const make = Effect.gen(function* () {
     }
     yield* writeMapping({
       ...(yield* readMapping),
-      [input.computerId]: result.value.environmentId,
+      [computer.computerId]: result.value.environmentId,
     });
     return {
       environmentId: result.value.environmentId,
@@ -347,7 +414,203 @@ const make = Effect.gen(function* () {
     };
   });
 
-  return RevylMac.of({ status, signIn, signOut, create, act, setUp });
+  const copyProject = Effect.fn("RevylMac.copyProject")(function* (
+    computer: RevylMacComputer,
+    workspaceRoot: string,
+    title: string,
+  ) {
+    const key = fnv1a(workspaceRoot);
+    const packDir = path.join(serverConfig.stateDir, "revyl-mac-packs", key);
+    const packed = yield* processRunner
+      .run({
+        command: "/bin/sh",
+        args: ["-c", PACK_PROJECT_SCRIPT, "pack", packDir],
+        cwd: workspaceRoot,
+        timeout: 10 * 60_000,
+        outputMode: "truncate",
+      })
+      .pipe(Effect.mapError((cause) => failure("copy", cause.message)));
+    if (packed.code !== 0) return yield* failure("copy", describeFailure(packed));
+    const top = packed.stdout.trim();
+    const subdirectory = path.relative(top, workspaceRoot);
+    const remotePack = `t3-packs/${key}.tgz`;
+    yield* runRevyl(
+      "copy",
+      ["computer", "upload", computer.computerId, path.join(packDir, "project.tgz"), remotePack],
+      { timeoutMs: 30 * 60_000 },
+    ).pipe(Effect.ensuring(fileSystem.remove(packDir, { recursive: true }).pipe(Effect.ignore)));
+    const slug = path.basename(top).replace(/[^A-Za-z0-9._-]+/gu, "-") || "project";
+    const stdout = yield* runRevyl(
+      "copy",
+      [
+        "computer",
+        "exec",
+        computer.computerId,
+        "--no-stream",
+        "--timeout",
+        "15m",
+        "--env",
+        `T3_PACK=/Users/computer/workspace/${remotePack}`,
+        "--env",
+        `T3_DIR=${slug}-${key.slice(0, 6)}`,
+        "--env",
+        `T3_SUBDIR=${subdirectory}`,
+        "--env",
+        `T3_TITLE=${title}`,
+        "--",
+        "/bin/bash",
+        "-c",
+        UNPACK_PROJECT_SCRIPT,
+      ],
+      { timeoutMs: 16 * 60_000 },
+    );
+    const line = stdout.split("\n").find((candidate) => candidate.startsWith(RESULT_MARKER));
+    const [root, branch] = (line?.slice(RESULT_MARKER.length) ?? "").split("\t");
+    if (!root) return yield* failure("copy", "The Mac did not report the project.");
+    return { remoteWorkspaceRoot: root, branch: branch || null };
+  });
+
+  const findComputer = (computerId: string) =>
+    listComputers.pipe(
+      Effect.flatMap((computers) => {
+        const computer = computers.find((candidate) => candidate.computerId === computerId);
+        return computer === undefined
+          ? Effect.fail(failure("wake", "The Revyl Mac no longer exists."))
+          : Effect.succeed(computer);
+      }),
+    );
+
+  // Waits out a start, save or stop already under way, then wakes a stopped Mac.
+  const bringUpComputer = Effect.fn("RevylMac.bringUpComputer")(function* (computerId: string) {
+    for (let attempt = 0; attempt < 240; attempt++) {
+      const computer = yield* findComputer(computerId);
+      if (computer.state === "running") return computer;
+      if (computer.state === "stopped") {
+        yield* runRevyl(
+          "wake",
+          ["computer", "start", computerId, "--timeout", IDLE_LIFETIME, "--wait", "--json"],
+          { timeoutMs: 21 * 60_000 },
+        );
+      } else {
+        yield* Effect.sleep("5 seconds");
+      }
+    }
+    return yield* failure("wake", "The Revyl Mac did not start.");
+  });
+
+  // This account's T3 Mac: one already set up here, else the one named for the account.
+  const pickComputer = Effect.fn("RevylMac.pickComputer")(function* (name: string) {
+    const computers = yield* listComputers;
+    const setUpHere = computers.filter((computer) => computer.environmentId !== null);
+    return (
+      setUpHere.find((computer) => computer.state === "running") ??
+      setUpHere[0] ??
+      computers.find((computer) => computer.name === name) ??
+      null
+    );
+  });
+
+  const runJob = Effect.fn("RevylMac.runJob")(function* (key: string, input: RevylMacEnsureInput) {
+    const update = (patch: Partial<RevylMacJob>) =>
+      Ref.update(jobs, (current) => {
+        const job = current.get(key);
+        return job === undefined ? current : new Map(current).set(key, { ...job, ...patch });
+      });
+    const auth = decodeAuthStatus(
+      yield* runRevyl("status", ["auth", "status", "--json"], { allowFailure: true }),
+    );
+    if (Option.isNone(auth) || !auth.value.authenticated) {
+      return yield* failure("start", "Connect your Revyl account first.");
+    }
+    const handle = (auth.value.email ?? "").split("@")[0] ?? "";
+    const name = `t3-${handle.toLowerCase().replace(/[^a-z0-9-]+/gu, "-") || "mac"}`.slice(0, 63);
+    let computer =
+      input.computerId === null ? yield* pickComputer(name) : yield* findComputer(input.computerId);
+    if (computer === null) {
+      yield* update({ phase: "creating" });
+      yield* create({ name });
+      computer = yield* pickComputer(name);
+      if (computer === null) return yield* failure("create", "Revyl did not create the Mac.");
+    }
+    yield* update({ computerId: computer.computerId, environmentId: computer.environmentId });
+    if (computer.state !== "running") {
+      yield* update({ phase: "waking" });
+      computer = yield* bringUpComputer(computer.computerId);
+    }
+    if (computer.environmentId === null) {
+      yield* update({ phase: "setting-up" });
+      const ready = yield* setUp(computer, input.connectEmail);
+      computer = { ...computer, environmentId: ready.environmentId };
+      yield* update({
+        environmentId: ready.environmentId,
+        hostRequestCode: ready.hostRequestCode,
+      });
+    }
+    if (input.workspaceRoot !== null) {
+      yield* update({ phase: "copying" });
+      const copied = yield* copyProject(
+        computer,
+        input.workspaceRoot,
+        input.title ?? path.basename(input.workspaceRoot),
+      );
+      yield* update(copied);
+    }
+    yield* update({ phase: "ready" });
+  });
+
+  const ensure = Effect.fn("RevylMac.ensure")(function* (input: RevylMacEnsureInput) {
+    const key = input.workspaceRoot ?? `mac:${input.computerId ?? ""}`;
+    const started = yield* Ref.modify(jobs, (current) => {
+      const job = current.get(key);
+      if (job !== undefined && job.phase !== "failed" && job.phase !== "ready") {
+        return [false, current] as const;
+      }
+      const next: RevylMacJob = {
+        workspaceRoot: input.workspaceRoot,
+        computerId: input.computerId,
+        phase: "waking",
+        error: null,
+        environmentId: null,
+        remoteWorkspaceRoot: null,
+        branch: null,
+        hostRequestCode: job?.hostRequestCode ?? null,
+      };
+      return [true, new Map(current).set(key, next)] as const;
+    });
+    if (started) {
+      yield* runJob(key, input).pipe(
+        Effect.catchCause((cause) =>
+          Ref.update(jobs, (current) => {
+            const job = current.get(key);
+            const error = Cause.squash(cause);
+            const detail = isRevylMacError(error)
+              ? error.detail
+              : error instanceof Error
+                ? error.message
+                : "Unexpected error.";
+            return job === undefined
+              ? current
+              : new Map(current).set(key, { ...job, phase: "failed", error: detail });
+          }),
+        ),
+        Effect.forkDetach,
+      );
+    }
+    return yield* status();
+  });
+
+  const keepAwake = Effect.fn("RevylMac.keepAwake")(function* (input: RevylMacKeepAwakeInput) {
+    yield* runRevyl("keep-awake", [
+      "computer",
+      "extend",
+      input.computerId,
+      "--timeout",
+      IDLE_LIFETIME,
+      "--json",
+    ]);
+  });
+
+  return RevylMac.of({ status, signIn, signOut, create, act, ensure, keepAwake });
 });
 
 export const layer = Layer.effect(RevylMac, make);

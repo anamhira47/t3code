@@ -23773,7 +23773,6 @@
   "8077d6efcae6cf94": "Cargando issues",
   "cd87cdd348f8dc82": "No se pudieron cargar las issues",
   "c74e3bef22f549e7": "No se pudo activar el Mac",
-  "c017487c9fefcaaa": "No se pudo configurar T3 Code en el Mac",
   "c3f0858a1fcd6077": "No se pudo crear el Mac",
   "6483888f73434da1": [
     "¿Eliminar ",
@@ -23792,7 +23791,6 @@
   "2d29301c27d594bd": "No se pudo iniciar el inicio de sesión en Revyl",
   "033a81260ec1cac4": "Cuenta de Revyl",
   "be49e3b69f67d678": "Nuevo Mac de Revyl",
-  "855de946924b4439": "Letras minúsculas, dígitos y guiones. Crear uno empieza a facturar en tu organización de Revyl; se duerme solo tras 12 horas.",
   "0a839ec20c1432b9": "Activando…",
   "89d80f3f1e528287": "Instalando T3 Code y agentes…",
   "272a7a00d2a5f7d6": "Guardando y deteniendo…",
@@ -23819,5 +23817,21 @@
   "baaf07d893736ec8": "Crear",
   "2eeedc9ef318a4ad": "revyl nube mac computadora remota máquina agentes antigravity dormir activar",
   "91f71a156afddd9d": "Dormir",
-  "aba29e77e52bca46": "Eliminar"
+  "aba29e77e52bca46": "Eliminar",
+  "bcecb3c0a2a03f25": "Creando tu Mac de Revyl…",
+  "95c2f79cf85edf4d": "Instalando T3 Code y los agentes en tu Mac de Revyl…",
+  "a95d2079bb190a9e": "Copiando este proyecto a tu Mac de Revyl…",
+  "7602bea87b21e600": "Activando tu Mac de Revyl…",
+  "48fe6a107315dcaf": "El primer inicio tarda unos minutos. Tu mensaje se enviará cuando esté listo.",
+  "551ef6ba777fab73": "Tu mensaje se enviará cuando esté listo.",
+  "ad66e1e989e45785": [["environment"], " está en reposo"],
+  "c2b7990b78e80cee": "Sus archivos e hilos están guardados. Enviar un mensaje lo activa.",
+  "77cdd50ad30cda42": "Ejecutar hilos nuevos en Macs de Revyl",
+  "786766bc302e27f8": "Un hilo nuevo en un proyecto de este dispositivo se inicia en tu Mac de Revyl, con la rama del proyecto y los cambios sin confirmar copiados. El Mac se crea en el primer uso y entra en reposo tras 30 minutos inactivo; un mensaje nuevo lo activa.",
+  "74b86e5d293bfef2": "Minúsculas, dígitos y guiones. Crear uno inicia la facturación en tu organización de Revyl; entra en reposo tras 30 minutos inactivo.",
+  "5e88b465c376b664": "Copiando un proyecto…",
+  "ea29dc3ad9f37426": "No se pudo iniciar tu Mac de Revyl",
+  "8fe227835a95c32e": "El Mac tardó demasiado en iniciarse.",
+  "0d37806b83851987": "El Mac está en marcha pero no se conectó. Vuelve a intentarlo.",
+  "01f021c8ece1e026": "El proyecto no apareció en el Mac."
 }

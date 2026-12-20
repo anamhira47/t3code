@@ -10,8 +10,8 @@ import {
   RevylMacActInput,
   RevylMacCreateInput,
   RevylMacError,
-  RevylMacSetUpInput,
-  RevylMacSetUpResult,
+  RevylMacEnsureInput,
+  RevylMacKeepAwakeInput,
   RevylMacStatus,
 } from "./revylMac.ts";
 import {
@@ -566,7 +566,8 @@ export const WS_METHODS = {
   revylMacSignOut: "revylMac.signOut",
   revylMacCreate: "revylMac.create",
   revylMacAct: "revylMac.act",
-  revylMacSetUp: "revylMac.setUp",
+  revylMacEnsure: "revylMac.ensure",
+  revylMacKeepAwake: "revylMac.keepAwake",
 
   filesystemBrowse: "filesystem.browse",
   workspaceListFolders: "workspace.listFolders",
@@ -1940,9 +1941,14 @@ const WsRevylMacActRpc = Rpc.make(WS_METHODS.revylMacAct, {
   error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
 });
 
-const WsRevylMacSetUpRpc = Rpc.make(WS_METHODS.revylMacSetUp, {
-  payload: RevylMacSetUpInput,
-  success: RevylMacSetUpResult,
+const WsRevylMacEnsureRpc = Rpc.make(WS_METHODS.revylMacEnsure, {
+  payload: RevylMacEnsureInput,
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacKeepAwakeRpc = Rpc.make(WS_METHODS.revylMacKeepAwake, {
+  payload: RevylMacKeepAwakeInput,
   error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
 });
 
@@ -3011,7 +3017,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsRevylMacSignOutRpc,
   WsRevylMacCreateRpc,
   WsRevylMacActRpc,
-  WsRevylMacSetUpRpc,
+  WsRevylMacEnsureRpc,
+  WsRevylMacKeepAwakeRpc,
   WsFilesystemBrowseRpc,
   WsWorkspaceListFoldersRpc,
   WsWorkspaceScanFoldersRpc,

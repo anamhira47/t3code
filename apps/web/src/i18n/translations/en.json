@@ -23465,7 +23465,6 @@
   "8077d6efcae6cf94": "Loading issues",
   "cd87cdd348f8dc82": "Could not load issues",
   "c74e3bef22f549e7": "Could not wake the Mac",
-  "c017487c9fefcaaa": "Could not set up T3 Code on the Mac",
   "c3f0858a1fcd6077": "Could not create the Mac",
   "6483888f73434da1": [
     "Delete ",
@@ -23484,7 +23483,6 @@
   "2d29301c27d594bd": "Could not start the Revyl sign-in",
   "033a81260ec1cac4": "Revyl account",
   "be49e3b69f67d678": "New Revyl Mac",
-  "855de946924b4439": "Lowercase letters, digits and dashes. Creating one starts billing in your Revyl organization; it sleeps on its own after 12 hours.",
   "0a839ec20c1432b9": "Waking…",
   "89d80f3f1e528287": "Installing T3 Code and agents…",
   "272a7a00d2a5f7d6": "Saving and stopping…",
@@ -23511,5 +23509,21 @@
   "baaf07d893736ec8": "Create",
   "2eeedc9ef318a4ad": "revyl cloud mac computer remote machine agents antigravity sleep wake",
   "91f71a156afddd9d": "Sleep",
-  "aba29e77e52bca46": "Delete"
+  "aba29e77e52bca46": "Delete",
+  "bcecb3c0a2a03f25": "Creating your Revyl Mac…",
+  "95c2f79cf85edf4d": "Installing T3 Code and agents on your Revyl Mac…",
+  "a95d2079bb190a9e": "Copying this project to your Revyl Mac…",
+  "7602bea87b21e600": "Waking your Revyl Mac…",
+  "48fe6a107315dcaf": "The first start takes a few minutes. Your message sends once it is ready.",
+  "551ef6ba777fab73": "Your message sends once it is ready.",
+  "ad66e1e989e45785": [["environment"], " is asleep"],
+  "c2b7990b78e80cee": "Its files and threads are saved. Sending a message wakes it.",
+  "77cdd50ad30cda42": "Run new threads on Revyl Macs",
+  "786766bc302e27f8": "A new thread in a project on this device starts on your Revyl Mac, with the project's branch and uncommitted changes copied over. The Mac is created on first use and sleeps after 30 idle minutes; a new message wakes it.",
+  "74b86e5d293bfef2": "Lowercase letters, digits and dashes. Creating one starts billing in your Revyl organization; it sleeps after 30 idle minutes.",
+  "5e88b465c376b664": "Copying a project…",
+  "ea29dc3ad9f37426": "Could not start your Revyl Mac",
+  "8fe227835a95c32e": "The Mac took too long to start.",
+  "0d37806b83851987": "The Mac is running but did not connect. Try again.",
+  "01f021c8ece1e026": "The project did not appear on the Mac."
 }

@@ -1,25 +1,31 @@
 import { useUser } from "@clerk/react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { verifiedHostRequestCode } from "@t3tools/client-runtime/relay";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, RevylMacAction, RevylMacComputer } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  RevylMacAction,
+  RevylMacComputer,
+  RevylMacJobPhase,
+} from "@t3tools/contracts";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import {
-  decideManagedRelayHostRequestCommand,
-  useManagedRelayHostRequests,
-} from "~/cloud/managedRelayState";
+  updateClientSettings,
+  useClientSettings,
+  useClientSettingsHydrated,
+} from "~/hooks/useSettings";
 import { useEnvironmentConnected } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
-import { revylMacCommands, revylMacStatus } from "~/state/revylMac";
+import { isRevylMacJobActive, revylMacCommands, revylMacStatus } from "~/state/revylMac";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
+import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
@@ -28,66 +34,19 @@ import { useSearchableSetting } from "./settingsSearch";
 interface RevylMacConnect {
   readonly email: string | null;
   readonly signIn: () => void;
-  readonly expectHostRequest: (request: {
-    readonly environmentId: EnvironmentId;
-    readonly code: string;
-  }) => void;
 }
 
-type Phase = "creating" | "waking" | "setting-up" | "stopping" | "deleting";
+type Phase = RevylMacJobPhase | "stopping" | "deleting";
 
-const normalizeCode = (code: string) => code.replace(/[^0-9a-z]/giu, "").toUpperCase();
-
-/** Approves the host request a Revyl Mac made during set-up, matched by environment and code. */
 export function RevylMacSettingsWithConnect(props: { readonly environmentId: EnvironmentId }) {
   const { user } = useUser();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
-  const requests = useManagedRelayHostRequests();
-  const decide = useAtomCommand(decideManagedRelayHostRequestCommand, { reportFailure: false });
-  const [expected, setExpected] = useState<
-    ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly code: string }>
-  >([]);
-  const approved = useRef(new Set<string>());
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- approves a Revyl Mac's host request once the relay lists it
-  useEffect(() => {
-    if (expected.length === 0 || !requests.accountId) return;
-    const accountId = requests.accountId;
-    for (const want of expected) {
-      const request = requests.data?.find(
-        (candidate) =>
-          candidate.environmentId === want.environmentId &&
-          candidate.status === "pending" &&
-          normalizeCode(verifiedHostRequestCode(candidate) ?? "") === normalizeCode(want.code),
-      );
-      if (!request || approved.current.has(request.requestId)) continue;
-      approved.current.add(request.requestId);
-      void decide({ accountId, request, decision: "approve" });
-    }
-  }, [expected, requests.accountId, requests.data, decide]);
-
-  const refreshRequests = requests.refresh;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- polls the relay while a Revyl Mac waits to join
-  useEffect(() => {
-    const waiting = expected.length;
-    if (waiting === 0) return;
-    const timer = window.setInterval(() => {
-      if (approved.current.size >= waiting) window.clearInterval(timer);
-      else refreshRequests();
-    }, 3_000);
-    return () => window.clearInterval(timer);
-  }, [expected.length, refreshRequests]);
-
   return (
     <RevylMacSettings
       environmentId={props.environmentId}
       connect={{
         email: user?.primaryEmailAddress?.emailAddress ?? null,
         signIn: openAuthPrompt,
-        expectHostRequest: (request) => {
-          setExpected((current) => [...current, request]);
-          requests.refresh();
-        },
       }}
     />
   );
@@ -106,7 +65,9 @@ export function RevylMacSettings(props: {
   const signOut = useAtomCommand(revylMacCommands.signOut, { reportFailure: false });
   const create = useAtomCommand(revylMacCommands.create, { reportFailure: false });
   const act = useAtomCommand(revylMacCommands.act, { reportFailure: false });
-  const setUp = useAtomCommand(revylMacCommands.setUp, { reportFailure: false });
+  const ensure = useAtomCommand(revylMacCommands.ensure, { reportFailure: false });
+  const autoRun = useClientSettings((settings) => settings.revylMacAutoRun);
+  const settingsHydrated = useClientSettingsHydrated();
   const status = query.data;
   const loadError = query.error;
   const [busy, setBusy] = useState<boolean>(false);
@@ -120,6 +81,9 @@ export function RevylMacSettings(props: {
         ...(phase === null ? [] : [[key, phase] as const]),
       ]),
     );
+  const jobPhase = (computerId: string): Phase | null =>
+    status?.jobs.find((job) => job.computerId === computerId && isRevylMacJobActive(job))?.phase ??
+    null;
 
   const fail = (title: string, result: Parameters<typeof squashAtomCommandFailure>[0]) =>
     toastManager.add({
@@ -136,39 +100,16 @@ export function RevylMacSettings(props: {
     query.refresh();
   };
 
+  // The server wakes the Mac and sets it up in the background; its status reports progress.
   const bringUp = async (computer: RevylMacComputer) => {
-    const key = computer.computerId;
-    if (computer.state !== "running") {
-      setPhase(key, "waking");
-      const woke = await act({ environmentId, input: { computerId: key, action: "wake" } });
-      if (woke._tag !== "Success") {
-        setPhase(key, null);
-        fail(gt`Could not wake the Mac`, woke);
-        return;
-      }
-      query.refresh();
-    }
-    if (!connect?.email) {
-      setPhase(key, null);
-      return;
-    }
-    setPhase(key, "setting-up");
-    const ready = await setUp({
-      environmentId,
-      input: { computerId: key, connectEmail: connect.email },
-    });
-    if (ready._tag !== "Success") {
-      setPhase(key, null);
-      fail(gt`Could not set up T3 Code on the Mac`, ready);
-      return;
-    }
-    if (ready.value.hostRequestCode !== null) {
-      connect.expectHostRequest({
-        environmentId: ready.value.environmentId,
-        code: ready.value.hostRequestCode,
-      });
-    }
-    setPhase(key, null);
+    const computerId = computer.computerId;
+    const result = connect?.email
+      ? await ensure({
+          environmentId,
+          input: { workspaceRoot: null, title: null, computerId, connectEmail: connect.email },
+        })
+      : await act({ environmentId, input: { computerId, action: "wake" } });
+    if (result._tag !== "Success") fail(gt`Could not wake the Mac`, result);
     query.refresh();
   };
 
@@ -292,11 +233,25 @@ export function RevylMacSettings(props: {
               ) : null
             }
           />
+          <SettingsRow
+            title={gt`Run new threads on Revyl Macs`}
+            description={gt`A new thread in a project on this device starts on your Revyl Mac, with the project's branch and uncommitted changes copied over. The Mac is created on first use and sleeps after 30 idle minutes; a new message wakes it.`}
+            control={
+              <Switch
+                aria-label={gt`Run new threads on Revyl Macs`}
+                checked={autoRun}
+                disabled={!settingsHydrated}
+                onCheckedChange={(revylMacAutoRun) =>
+                  void updateClientSettings({ revylMacAutoRun })
+                }
+              />
+            }
+          />
           {status.computers.map((computer) => (
             <RevylMacRow
               key={computer.computerId}
               computer={computer}
-              phase={phases[computer.computerId] ?? null}
+              phase={phases[computer.computerId] ?? jobPhase(computer.computerId)}
               canSetUp={Boolean(connect?.email)}
               onBringUp={() => void bringUp(computer)}
               onStop={() => void runAction(computer, "stop")}
@@ -305,7 +260,7 @@ export function RevylMacSettings(props: {
           ))}
           <SettingsRow
             title={gt`New Revyl Mac`}
-            description={gt`Lowercase letters, digits and dashes. Creating one starts billing in your Revyl organization; it sleeps on its own after 12 hours.`}
+            description={gt`Lowercase letters, digits and dashes. Creating one starts billing in your Revyl organization; it sleeps after 30 idle minutes.`}
             control={
               <div className="flex items-center gap-2">
                 <Input
@@ -350,6 +305,9 @@ function RevylMacRow(props: {
     creating: gt`Creating…`,
     waking: gt`Waking…`,
     "setting-up": gt`Installing T3 Code and agents…`,
+    copying: gt`Copying a project…`,
+    ready: gt`Ready`,
+    failed: gt`Failed`,
     stopping: gt`Saving and stopping…`,
     deleting: gt`Deleting…`,
   };
