@@ -161,6 +161,7 @@ import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
+import * as RevylMac from "./revylMac/RevylMac.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
 import * as ThreadViewers from "./orchestration-v2/ThreadViewers.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
@@ -3428,6 +3429,7 @@ const layerWsRpc = (
         const checkpointDiffQuery = yield* CheckpointDiffQuery.CheckpointDiffQuery;
         const nativeChildWork = yield* NativeChildWorkQuery.NativeChildWorkQuery;
         const externalLauncher = yield* ExternalLauncher.ExternalLauncher;
+        const revylMac = yield* RevylMac.RevylMac;
         const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
         const review = yield* ReviewService.ReviewService;
         const vcsProvisioning = yield* VcsProvisioningService.VcsProvisioningService;
@@ -4695,6 +4697,12 @@ const layerWsRpc = (
               ),
             ),
           [WS_METHODS.shellOpenInEditor]: (input) => externalLauncher.launchEditor(input),
+          [WS_METHODS.revylMacStatus]: () => revylMac.status(),
+          [WS_METHODS.revylMacSignIn]: () => revylMac.signIn(),
+          [WS_METHODS.revylMacSignOut]: () => revylMac.signOut(),
+          [WS_METHODS.revylMacCreate]: (input) => revylMac.create(input),
+          [WS_METHODS.revylMacAct]: (input) => revylMac.act(input),
+          [WS_METHODS.revylMacSetUp]: (input) => revylMac.setUp(input),
           [WS_METHODS.filesystemGetMetadata]: (input) => workspaceFileSystem.getMetadata(input),
           [WS_METHODS.filesystemBrowse]: (input) =>
             workspaceEntries.browse(input).pipe(

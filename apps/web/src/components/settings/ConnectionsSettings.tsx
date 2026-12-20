@@ -60,6 +60,7 @@ import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { usePeerLinkHosts } from "~/state/peerLinks";
 import { LoadBalancingSettings } from "./LoadBalancingSettings";
+import { RevylMacSettings, RevylMacSettingsWithConnect } from "./RevylMacSettings";
 import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { Input } from "../ui/input";
 import {
@@ -1965,6 +1966,11 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           </>
         )}
       </SettingsSection>
+      {primaryEnvironmentId === null ? null : hasCloudPublicConfig() ? (
+        <RevylMacSettingsWithConnect environmentId={primaryEnvironmentId} />
+      ) : (
+        <RevylMacSettings environmentId={primaryEnvironmentId} connect={null} />
+      )}
       {hasCloudPublicConfig() ? (
         <RemoveT3ConnectEnvironmentDialog
           environmentLabel={pendingT3ConnectRemoval?.label ?? null}
