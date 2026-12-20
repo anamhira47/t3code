@@ -114,10 +114,12 @@ export function RevylMacSettings(props: {
   const [newName, setNewName] = useState("");
 
   const setPhase = (key: string, phase: Phase | null) =>
-    setPhases((current) => {
-      const { [key]: _previous, ...rest } = current;
-      return phase === null ? rest : { ...rest, [key]: phase };
-    });
+    setPhases((current) =>
+      Object.fromEntries([
+        ...Object.entries(current).filter(([entryKey]) => entryKey !== key),
+        ...(phase === null ? [] : [[key, phase] as const]),
+      ]),
+    );
 
   const fail = (title: string, result: Parameters<typeof squashAtomCommandFailure>[0]) =>
     toastManager.add({
