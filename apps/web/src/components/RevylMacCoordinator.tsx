@@ -7,6 +7,7 @@ import {
   decideManagedRelayHostRequestCommand,
   useManagedRelayHostRequests,
 } from "../cloud/managedRelayState";
+import { environmentCatalog } from "../connection/catalog";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useQuietThreadShells } from "../state/entities";
 import { useEnvironments, usePrimaryEnvironmentId } from "../state/environments";
@@ -57,6 +58,32 @@ function RevylMacStatusSync({ environmentId }: { readonly environmentId: Environ
   }, [working, refresh]);
 
   const { presentationById } = useEnvironments();
+  const retryConnection = useAtomCommand(environmentCatalog.retryNow, { reportFailure: false });
+  const awake = new Set(
+    (status?.computers ?? []).flatMap((computer) =>
+      computer.state === "running" ? [computer.computerId] : [],
+    ),
+  );
+  const reconnecting = (status?.jobs ?? [])
+    .flatMap((job) =>
+      job.phase === "ready" &&
+      job.environmentId !== null &&
+      job.computerId !== null &&
+      awake.has(job.computerId) &&
+      presentationById.get(job.environmentId)?.connection.phase !== "connected"
+        ? [job.environmentId]
+        : [],
+    )
+    .join(",");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reconnects a Mac that just woke, so nobody has to click Reconnect
+  useEffect(() => {
+    if (reconnecting === "") return;
+    const retry = () => {
+      for (const id of reconnecting.split(",")) void retryConnection(id as EnvironmentId);
+    };
+    const timer = window.setInterval(retry, 5_000);
+    return () => window.clearInterval(timer);
+  }, [reconnecting, retryConnection]);
   const [approved, setApproved] = useState<ReadonlySet<string>>(new Set());
   const expected = (status?.jobs ?? []).flatMap((job) => {
     if (job.environmentId === null || job.hostRequestCode === null) return [];

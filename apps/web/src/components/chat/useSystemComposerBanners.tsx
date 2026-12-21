@@ -23,7 +23,7 @@ import {
 } from "../../hooks/useEnvironmentDisconnectDelay";
 import { serverEnvironment } from "../../state/server";
 import { isRevylMacJobActive, useRevylMacClientStore } from "../../state/revylMac";
-import { WakeRevylMacButton } from "../RevylMacWake";
+import { RevylMacWaker } from "../RevylMacWake";
 import { type EnvironmentPresentation } from "../../state/environments";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import { ENVIRONMENT_RECONNECT_WARNING_GRACE_MS } from "../ChatView.logic";
@@ -246,7 +246,7 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
         icon: <MoonIcon />,
         title: gt`${{ environment: activeEnvironment?.label ?? revylMac.name ?? "" }} is asleep`,
         description: gt`Its files and threads are saved. Sending a message wakes it.`,
-        actions: <WakeRevylMacButton computer={revylMac} variant="ghost" />,
+        actions: <RevylMacWaker computer={revylMac} variant="ghost" />,
       });
     }
     const showUnavailableBanner =

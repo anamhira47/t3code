@@ -23834,13 +23834,13 @@
   "8fe227835a95c32e": "El Mac tardó demasiado en iniciarse.",
   "0d37806b83851987": "El Mac está en marcha pero no se conectó. Vuelve a intentarlo.",
   "01f021c8ece1e026": "El proyecto no apareció en el Mac.",
-  "52038589fae36311": [
-    { "i": 1, "v": "v" },
-    " está en reposo. Actívalo para cambiar su configuración."
-  ],
   "4c66a9e2c886bc65": "En reposo. Sus archivos e hilos están guardados.",
   "4d82b54adad6e8b5": "Activando…",
   "7b75edaacaa8883c": "Activa el entorno local para usar Macs de Revyl",
   "554b1d7bbbef8c21": "El servidor de T3 Code de este equipo crea, activa y conecta tus Macs de Revyl, y está desactivado.",
-  "6e78187723c3e1e3": "Activar y reiniciar"
+  "6e78187723c3e1e3": "Activar y reiniciar",
+  "ae50bfe3aec15cee": [
+    { "i": 1, "v": "v" },
+    " está en reposo. Se activa solo y su configuración aparecerá aquí cuando se conecte."
+  ]
 }

@@ -23526,10 +23526,13 @@
   "8fe227835a95c32e": "The Mac took too long to start.",
   "0d37806b83851987": "The Mac is running but did not connect. Try again.",
   "01f021c8ece1e026": "The project did not appear on the Mac.",
-  "52038589fae36311": [{ "i": 1, "v": "v" }, " is asleep. Wake it to change its settings."],
   "4c66a9e2c886bc65": "Asleep. Its files and threads are saved.",
   "4d82b54adad6e8b5": "Waking…",
   "7b75edaacaa8883c": "Turn on Local environment to use Revyl Macs",
   "554b1d7bbbef8c21": "This computer's T3 Code server creates, wakes and connects your Revyl Macs, and it is turned off.",
-  "6e78187723c3e1e3": "Turn on and restart"
+  "6e78187723c3e1e3": "Turn on and restart",
+  "ae50bfe3aec15cee": [
+    { "i": 1, "v": "v" },
+    " is asleep. It wakes on its own, and its settings show here once it connects."
+  ]
 }

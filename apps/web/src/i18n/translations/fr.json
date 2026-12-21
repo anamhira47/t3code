@@ -23946,13 +23946,13 @@
   "8fe227835a95c32e": "Le Mac a mis trop de temps à démarrer.",
   "0d37806b83851987": "Le Mac fonctionne mais ne s'est pas connecté. Réessayez.",
   "01f021c8ece1e026": "Le projet n'est pas apparu sur le Mac.",
-  "52038589fae36311": [
-    { "i": 1, "v": "v" },
-    " est en veille. Réveillez-le pour modifier ses réglages."
-  ],
   "4c66a9e2c886bc65": "En veille. Ses fichiers et fils sont enregistrés.",
   "4d82b54adad6e8b5": "Réveil…",
   "7b75edaacaa8883c": "Activez l'environnement local pour utiliser les Mac Revyl",
   "554b1d7bbbef8c21": "Le serveur T3 Code de cet ordinateur crée, réveille et connecte vos Mac Revyl, et il est désactivé.",
-  "6e78187723c3e1e3": "Activer et redémarrer"
+  "6e78187723c3e1e3": "Activer et redémarrer",
+  "ae50bfe3aec15cee": [
+    { "i": 1, "v": "v" },
+    " est en veille. Il se réveille tout seul et ses réglages s'afficheront ici dès qu'il sera connecté."
+  ]
 }

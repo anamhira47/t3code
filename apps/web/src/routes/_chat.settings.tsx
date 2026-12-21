@@ -15,7 +15,7 @@ import {
   useSettingsScope,
 } from "../components/settings/SettingsScopeContext";
 import { useEnvironments } from "../state/environments";
-import { useRevylMacForEnvironment, WakeRevylMacButton } from "../components/RevylMacWake";
+import { useRevylMacForEnvironment, RevylMacWaker } from "../components/RevylMacWake";
 import { SettingsScopeNotice } from "../components/settings/SettingsScopeNotice";
 import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScopeSentence";
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
@@ -53,7 +53,6 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
   const revylMac = useRevylMacForEnvironment(
     scope.kind === "environment" ? scope.environmentId : null,
   );
-  const asleepRevylMac = revylMac !== null && revylMac.state !== "running" ? revylMac : null;
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -144,14 +143,15 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
       </SettingsPageContainer>
     );
   }
-  if (scope.kind === "environment" && connectedEnvironments.length === 0 && asleepRevylMac) {
+  if (scope.kind === "environment" && connectedEnvironments.length === 0 && revylMac) {
     return (
       <SettingsPageContainer>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <T>
-            <Var>{scope.label}</Var> is asleep. Wake it to change its settings.
+            <Var>{scope.label}</Var> is asleep. It wakes on its own, and its settings show here once
+            it connects.
           </T>
-          <WakeRevylMacButton computer={asleepRevylMac} size="sm" />
+          <RevylMacWaker computer={revylMac} size="sm" />
         </div>
       </SettingsPageContainer>
     );
