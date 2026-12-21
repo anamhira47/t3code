@@ -7,6 +7,14 @@ import {
 } from "./orchestrationV2.ts";
 import { OrchestrationDispatchCommandError } from "./orchestrationDispatch.ts";
 import {
+  RevylMacActInput,
+  RevylMacCreateInput,
+  RevylMacError,
+  RevylMacEnsureInput,
+  RevylMacKeepAwakeInput,
+  RevylMacStatus,
+} from "./revylMac.ts";
+import {
   AgentMcpServers,
   AgentToolsList,
   AgentToolsListError,
@@ -552,6 +560,14 @@ export const WS_METHODS = {
   threadsMoveWorkspace: "threads.moveWorkspace",
 
   shellOpenInEditor: "shell.openInEditor",
+
+  revylMacStatus: "revylMac.status",
+  revylMacSignIn: "revylMac.signIn",
+  revylMacSignOut: "revylMac.signOut",
+  revylMacCreate: "revylMac.create",
+  revylMacAct: "revylMac.act",
+  revylMacEnsure: "revylMac.ensure",
+  revylMacKeepAwake: "revylMac.keepAwake",
 
   filesystemBrowse: "filesystem.browse",
   workspaceListFolders: "workspace.listFolders",
@@ -1895,6 +1911,47 @@ const WsShellOpenInEditorRpc = Rpc.make(WS_METHODS.shellOpenInEditor, {
   error: Schema.Union([ExternalLauncherError, EnvironmentAuthorizationError]),
 });
 
+const WsRevylMacStatusRpc = Rpc.make(WS_METHODS.revylMacStatus, {
+  payload: Schema.Struct({}),
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacSignInRpc = Rpc.make(WS_METHODS.revylMacSignIn, {
+  payload: Schema.Struct({}),
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacSignOutRpc = Rpc.make(WS_METHODS.revylMacSignOut, {
+  payload: Schema.Struct({}),
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacCreateRpc = Rpc.make(WS_METHODS.revylMacCreate, {
+  payload: RevylMacCreateInput,
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacActRpc = Rpc.make(WS_METHODS.revylMacAct, {
+  payload: RevylMacActInput,
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacEnsureRpc = Rpc.make(WS_METHODS.revylMacEnsure, {
+  payload: RevylMacEnsureInput,
+  success: RevylMacStatus,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
+const WsRevylMacKeepAwakeRpc = Rpc.make(WS_METHODS.revylMacKeepAwake, {
+  payload: RevylMacKeepAwakeInput,
+  error: Schema.Union([RevylMacError, EnvironmentAuthorizationError]),
+});
+
 const WsFilesystemGetMetadataRpc = Rpc.make(WS_METHODS.filesystemGetMetadata, {
   payload: FilesystemGetMetadataInput,
   success: FilesystemGetMetadataResult,
@@ -2955,6 +3012,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsWriteFileRpc,
   WsProjectsMutateRpc,
   WsShellOpenInEditorRpc,
+  WsRevylMacStatusRpc,
+  WsRevylMacSignInRpc,
+  WsRevylMacSignOutRpc,
+  WsRevylMacCreateRpc,
+  WsRevylMacActRpc,
+  WsRevylMacEnsureRpc,
+  WsRevylMacKeepAwakeRpc,
   WsFilesystemBrowseRpc,
   WsWorkspaceListFoldersRpc,
   WsWorkspaceScanFoldersRpc,

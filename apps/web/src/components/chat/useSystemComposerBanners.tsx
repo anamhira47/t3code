@@ -12,7 +12,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { WifiOffIcon } from "lucide-react";
+import { CloudIcon, MoonIcon, WifiOffIcon } from "lucide-react";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { environmentCatalog } from "../../connection/catalog";
 import { ConnectionDiagnosisHeadline } from "../settings/ConnectionDiagnosisDetails";
@@ -22,6 +22,8 @@ import {
   useEnvironmentStateHeldFor,
 } from "../../hooks/useEnvironmentDisconnectDelay";
 import { serverEnvironment } from "../../state/server";
+import { isRevylMacJobActive, useRevylMacClientStore } from "../../state/revylMac";
+import { RevylMacWaker } from "../RevylMacWake";
 import { type EnvironmentPresentation } from "../../state/environments";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import { ENVIRONMENT_RECONNECT_WARNING_GRACE_MS } from "../ChatView.logic";
@@ -49,6 +51,7 @@ interface SystemComposerBannersInput {
   readonly activeEnvironmentUnavailable: boolean;
   readonly activeEnvironmentUnavailableState: EnvironmentUnavailableState | null;
   readonly activeThreadEnvironmentId: EnvironmentId | null;
+  readonly activeProjectWorkspaceRoot: string | null;
   readonly serverConfig: EnvironmentPresentation["serverConfig"] | null;
   readonly hasMultipleRegisteredEnvironments: boolean;
   readonly automaticEnvironment: boolean;
@@ -65,11 +68,13 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
     activeEnvironmentUnavailable,
     activeEnvironmentUnavailableState,
     activeThreadEnvironmentId,
+    activeProjectWorkspaceRoot,
     serverConfig,
     hasMultipleRegisteredEnvironments,
     automaticEnvironment,
     autoUpdateEnvironments,
   } = input;
+  const revylMacStatus = useRevylMacClientStore((state) => state.status);
   const gt = useGT();
   const messages = useMessages();
   const navigate = useNavigate();
@@ -199,10 +204,57 @@ export function useSystemComposerBanners(input: SystemComposerBannersInput) {
       environmentReconnecting &&
       !awaitingApproval &&
       (updateRunning || !reconnectWarningGraceElapsed);
+    const revylMac =
+      revylMacStatus?.computers.find(
+        (computer) =>
+          computer.environmentId !== null &&
+          computer.environmentId === activeEnvironment?.environmentId,
+      ) ?? null;
+    const revylMacJob =
+      revylMacStatus?.jobs.find(
+        (job) =>
+          isRevylMacJobActive(job) &&
+          ((revylMac !== null && job.computerId === revylMac.computerId) ||
+            (job.workspaceRoot !== null && job.workspaceRoot === activeProjectWorkspaceRoot)),
+      ) ?? null;
+    const revylMacAsleep =
+      revylMac !== null && activeEnvironmentUnavailable && revylMac.state !== "running";
+    if (revylMacJob !== null) {
+      items.push({
+        id: "revyl-mac-job",
+        variant: "info",
+        group: "environment",
+        icon: <CloudIcon />,
+        title:
+          revylMacJob.phase === "creating"
+            ? gt`Creating your Revyl Mac…`
+            : revylMacJob.phase === "setting-up"
+              ? gt`Installing T3 Code and agents on your Revyl Mac…`
+              : revylMacJob.phase === "copying"
+                ? gt`Copying this project to your Revyl Mac…`
+                : gt`Waking your Revyl Mac…`,
+        description:
+          revylMacJob.phase === "creating" || revylMacJob.phase === "setting-up"
+            ? gt`The first start takes a few minutes. Your message sends once it is ready.`
+            : gt`Your message sends once it is ready.`,
+      });
+    } else if (revylMacAsleep) {
+      items.push({
+        id: `revyl-mac-asleep:${revylMac.computerId}`,
+        variant: "default",
+        group: "environment",
+        icon: <MoonIcon />,
+        title: gt`${{ environment: activeEnvironment?.label ?? revylMac.name ?? "" }} is asleep`,
+        description: gt`Its files and threads are saved. Sending a message wakes it.`,
+        actions: <RevylMacWaker computer={revylMac} variant="ghost" />,
+      });
+    }
     const showUnavailableBanner =
       activeEnvironmentUnavailableState !== null &&
       unavailableConnection !== null &&
-      !suppressUnavailableBanner;
+      !suppressUnavailableBanner &&
+      revylMacJob === null &&
+      !revylMacAsleep;
     if (showUnavailableBanner) {
       items.push({
         id: `environment-unavailable:${activeEnvironmentUnavailableState.environmentId}`,

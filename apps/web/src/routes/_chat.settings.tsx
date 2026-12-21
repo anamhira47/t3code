@@ -15,6 +15,7 @@ import {
   useSettingsScope,
 } from "../components/settings/SettingsScopeContext";
 import { useEnvironments } from "../state/environments";
+import { useRevylMacForEnvironment, RevylMacWaker } from "../components/RevylMacWake";
 import { SettingsScopeNotice } from "../components/settings/SettingsScopeNotice";
 import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScopeSentence";
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
@@ -49,6 +50,9 @@ function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void })
 
 function SettingsScopeBoundary({ pathname, children }: { pathname: string; children: ReactNode }) {
   const { scope, connectedEnvironments, configPending } = useSettingsScope();
+  const revylMac = useRevylMacForEnvironment(
+    scope.kind === "environment" ? scope.environmentId : null,
+  );
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -136,6 +140,19 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
           <Spinner size="sm" tone="muted" aria-hidden />
           <T>Loading…</T>
         </p>
+      </SettingsPageContainer>
+    );
+  }
+  if (scope.kind === "environment" && connectedEnvironments.length === 0 && revylMac) {
+    return (
+      <SettingsPageContainer>
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <T>
+            <Var>{scope.label}</Var> is asleep. It wakes on its own, and its settings show here once
+            it connects.
+          </T>
+          <RevylMacWaker computer={revylMac} size="sm" />
+        </div>
       </SettingsPageContainer>
     );
   }

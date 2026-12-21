@@ -206,6 +206,14 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.projectsEnsureScratch]: AuthOrchestrationOperateScope,
   [WS_METHODS.projectsCreateNew]: AuthOrchestrationOperateScope,
   [WS_METHODS.shellOpenInEditor]: AuthOrchestrationOperateScope,
+  // Revyl Macs spend the account owner's money and enroll machines in their T3 Connect account.
+  [WS_METHODS.revylMacStatus]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacSignIn]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacSignOut]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacCreate]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacAct]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacEnsure]: AuthEnvironmentMaintainScope,
+  [WS_METHODS.revylMacKeepAwake]: AuthEnvironmentMaintainScope,
   [WS_METHODS.filesystemBrowse]: AuthFilesystemReadScope,
   [WS_METHODS.workspaceListFolders]: AuthFilesystemReadScope,
   // The command text comes out of a file in the project folder.

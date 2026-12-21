@@ -1699,6 +1699,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("add pair backend host code ssh config agent tunnel saved t3 connect")],
   },
   {
+    id: "revyl-macs",
+    title: msg("Revyl Macs"),
+    to: "/settings/connections",
+    targetId: "revyl-macs",
+    searchTerms: [msg("revyl cloud mac computer remote machine agents antigravity sleep wake")],
+  },
+  {
     id: "load-balancing",
     title: msg("Load balancing"),
     to: "/settings/connections",

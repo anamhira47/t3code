@@ -126,6 +126,7 @@ import {
   referencedThreadContexts,
 } from "./composerSend.logic";
 import { useMultipleModelSend } from "./useMultipleModelSend";
+import { useRevylMacSend } from "./useRevylMacSend";
 import type { SideChatMessage } from "./useSideChat";
 import {
   FORK_UNAVAILABLE,
@@ -454,6 +455,14 @@ export function useComposerSend(input: ComposerSendInput) {
     setThreadError,
   });
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
+  const prepareRevylMacSend = useRevylMacSend({
+    environmentId,
+    draftId,
+    isServerThread,
+    activeProject,
+    activeProjectIsScratch,
+    isGitRepo,
+  });
   const composerSendGenerationRef = useRef(0);
   const environmentUnavailableSendToastSlotRef = useRef(0);
   // A send awaits uploads before it declines, so it reads the approvals pending by then.
@@ -2055,8 +2064,7 @@ export function useComposerSend(input: ComposerSendInput) {
     if (result) return onSendLatest(...args);
   };
   const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);
-  const onSendWithRouting = async (...args: Parameters<typeof onSend>) => {
-    args[0]?.preventDefault();
+  const onSendWithWorkspaceDefault = async (...args: Parameters<typeof onSend>) => {
     const workspaceDefault =
       draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;
     if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);
@@ -2064,6 +2072,15 @@ export function useComposerSend(input: ComposerSendInput) {
     if (result === "moved") reportDraftChangedBeforeSend();
     if (result === false || result === "moved" || !draftReady || !sameRoute) return;
     return sendWithEnvironmentRefreshLatest(...args);
+  };
+  const onSendWithWorkspaceDefaultLatest = useStableCallback(onSendWithWorkspaceDefault);
+  const onSendWithRouting = async (...args: Parameters<typeof onSend>) => {
+    args[0]?.preventDefault();
+    const revylMac = sendInFlightRef.current ? null : prepareRevylMacSend();
+    if (revylMac === null) return onSendWithWorkspaceDefault(...args);
+    const { result, draftReady } = await waitBeforeSend(revylMac);
+    if (!result || !draftReady) return;
+    return onSendWithWorkspaceDefaultLatest(...args);
   };
   // No load-balancing refresh: it bails once the draft is no longer displayed, which is the
   // only time a detached send runs, so the draft keeps the environment it was dictated for.
