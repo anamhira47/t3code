@@ -15,6 +15,7 @@ import {
   useSettingsScope,
 } from "../components/settings/SettingsScopeContext";
 import { useEnvironments } from "../state/environments";
+import { useRevylMacForEnvironment, WakeRevylMacButton } from "../components/RevylMacWake";
 import { SettingsScopeNotice } from "../components/settings/SettingsScopeNotice";
 import { SETTINGS_DEVICE_ONLY_PATHS } from "../components/settings/SettingsScopeSentence";
 import { SettingsPageContainer } from "../components/settings/settingsLayout";
@@ -49,6 +50,10 @@ function RestoreDeviceDefaultsButton({ onRestored }: { onRestored: () => void })
 
 function SettingsScopeBoundary({ pathname, children }: { pathname: string; children: ReactNode }) {
   const { scope, connectedEnvironments, configPending } = useSettingsScope();
+  const revylMac = useRevylMacForEnvironment(
+    scope.kind === "environment" ? scope.environmentId : null,
+  );
+  const asleepRevylMac = revylMac !== null && revylMac.state !== "running" ? revylMac : null;
   const { environments } = useEnvironments();
   const gt = useGT();
   const m = useMessages();
@@ -136,6 +141,18 @@ function SettingsScopeBoundary({ pathname, children }: { pathname: string; child
           <Spinner size="sm" tone="muted" aria-hidden />
           <T>Loading…</T>
         </p>
+      </SettingsPageContainer>
+    );
+  }
+  if (scope.kind === "environment" && connectedEnvironments.length === 0 && asleepRevylMac) {
+    return (
+      <SettingsPageContainer>
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <T>
+            <Var>{scope.label}</Var> is asleep. Wake it to change its settings.
+          </T>
+          <WakeRevylMacButton computer={asleepRevylMac} size="sm" />
+        </div>
       </SettingsPageContainer>
     );
   }

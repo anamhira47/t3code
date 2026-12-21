@@ -10,6 +10,8 @@ import type {
 import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 
+import { isLocalEnvironmentDisabled } from "../../localEnvironment";
+
 import { requestConfirmDialog } from "~/confirmDialog";
 import {
   updateClientSettings,
@@ -37,6 +39,37 @@ interface RevylMacConnect {
 }
 
 type Phase = RevylMacJobPhase | "stopping" | "deleting";
+
+/** Revyl Macs run from this computer's T3 Code server, so they need the local environment. */
+export function RevylMacNeedsLocalEnvironment() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const setEnabled = window.desktopBridge?.setLocalEnvironmentEnabled;
+  const [restarting, setRestarting] = useState(false);
+  if (!setEnabled || !isLocalEnvironmentDisabled()) return null;
+  const search = searchableSetting("revyl-macs");
+  return (
+    <SettingsSection id={search.id} title={gt`Revyl Macs`}>
+      <SettingsRow
+        title={gt`Turn on Local environment to use Revyl Macs`}
+        description={gt`This computer's T3 Code server creates, wakes and connects your Revyl Macs, and it is turned off.`}
+        control={
+          <Button
+            size="sm"
+            disabled={restarting}
+            onClick={() => {
+              setRestarting(true);
+              void setEnabled(true).catch(() => setRestarting(false));
+            }}
+          >
+            {restarting ? <Spinner className="size-3.5" /> : null}
+            <T>Turn on and restart</T>
+          </Button>
+        }
+      />
+    </SettingsSection>
+  );
+}
 
 export function RevylMacSettingsWithConnect(props: { readonly environmentId: EnvironmentId }) {
   const { user } = useUser();

@@ -44,6 +44,7 @@ import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
+import { useRevylMacDraftTarget } from "./chat/useRevylMacSend";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFindIn, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -1605,10 +1606,22 @@ export default function ChatView(props: ChatViewProps) {
         worktreePath: activeThread?.worktreePath ?? null,
       })
     : null;
-  const providerStatuses = resolveProvidersForCwd(
-    (providerEnvironmentId === undefined
+  const revylMacTargetEnvironmentId = useRevylMacDraftTarget({
+    environmentId,
+    isDraft: draftId !== null,
+    isServerThread,
+    activeProjectIsScratch,
+  });
+  const revylMacProviders =
+    revylMacTargetEnvironmentId === null
       ? undefined
-      : providersByEnvironment.get(providerEnvironmentId)) ?? EMPTY_PROVIDERS,
+      : providersByEnvironment.get(revylMacTargetEnvironmentId);
+  const providerStatuses = resolveProvidersForCwd(
+    (revylMacProviders?.length
+      ? revylMacProviders
+      : providerEnvironmentId === undefined
+        ? undefined
+        : providersByEnvironment.get(providerEnvironmentId)) ?? EMPTY_PROVIDERS,
     gitCwd,
   );
   const composerModelSelectionApplies = draftModelSelectionApplies(

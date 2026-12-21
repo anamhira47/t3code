@@ -25542,5 +25542,14 @@
   "ea29dc3ad9f37426": "Nie udało się uruchomić Twojego Maca Revyl",
   "8fe227835a95c32e": "Uruchamianie Maca trwało zbyt długo.",
   "0d37806b83851987": "Mac działa, ale się nie połączył. Spróbuj ponownie.",
-  "01f021c8ece1e026": "Projekt nie pojawił się na Macu."
+  "01f021c8ece1e026": "Projekt nie pojawił się na Macu.",
+  "52038589fae36311": [
+    { "i": 1, "v": "v" },
+    " jest uśpiony. Wybudź go, aby zmienić jego ustawienia."
+  ],
+  "4c66a9e2c886bc65": "Uśpiony. Jego pliki i wątki są zapisane.",
+  "4d82b54adad6e8b5": "Wybudzanie…",
+  "7b75edaacaa8883c": "Włącz środowisko lokalne, aby korzystać z Maców Revyl",
+  "554b1d7bbbef8c21": "Serwer T3 Code na tym komputerze tworzy, wybudza i łączy Twoje Maki Revyl, a jest wyłączony.",
+  "6e78187723c3e1e3": "Włącz i uruchom ponownie"
 }

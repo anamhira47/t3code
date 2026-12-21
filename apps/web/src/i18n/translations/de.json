@@ -23907,5 +23907,14 @@
   "ea29dc3ad9f37426": "Dein Revyl-Mac konnte nicht gestartet werden",
   "8fe227835a95c32e": "Der Mac hat zu lange zum Starten gebraucht.",
   "0d37806b83851987": "Der Mac läuft, hat sich aber nicht verbunden. Versuche es erneut.",
-  "01f021c8ece1e026": "Das Projekt ist auf dem Mac nicht erschienen."
+  "01f021c8ece1e026": "Das Projekt ist auf dem Mac nicht erschienen.",
+  "52038589fae36311": [
+    { "i": 1, "v": "v" },
+    " schläft. Wecke ihn, um seine Einstellungen zu ändern."
+  ],
+  "4c66a9e2c886bc65": "Schläft. Seine Dateien und Threads sind gespeichert.",
+  "4d82b54adad6e8b5": "Wird geweckt…",
+  "7b75edaacaa8883c": "Aktiviere die lokale Umgebung, um Revyl-Macs zu nutzen",
+  "554b1d7bbbef8c21": "Der T3-Code-Server dieses Computers erstellt, weckt und verbindet deine Revyl-Macs, und er ist ausgeschaltet.",
+  "6e78187723c3e1e3": "Aktivieren und neu starten"
 }

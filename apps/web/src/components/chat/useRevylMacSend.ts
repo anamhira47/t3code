@@ -36,6 +36,28 @@ const isConnected = (environmentId: EnvironmentId) =>
   readEnvironment(environmentId)?.connection.phase === "connected";
 
 /**
+ * The Revyl Mac a new thread drafted in this local project would run on, so the composer offers
+ * that Mac's agents. Null when the draft stays on this device.
+ */
+export function useRevylMacDraftTarget(input: {
+  readonly environmentId: EnvironmentId;
+  readonly isDraft: boolean;
+  readonly isServerThread: boolean;
+  readonly activeProjectIsScratch: boolean;
+}): EnvironmentId | null {
+  const enabled = useClientSettings((settings) => settings.revylMacAutoRun);
+  const target = useRevylMacClientStore((state) =>
+    state.holderEnvironmentId === input.environmentId && state.connectEmail
+      ? (state.status?.computers.find((computer) => computer.environmentId !== null)
+          ?.environmentId ?? null)
+      : null,
+  );
+  return enabled && input.isDraft && !input.isServerThread && !input.activeProjectIsScratch
+    ? target
+    : null;
+}
+
+/**
  * Sends from this device run on a Revyl Mac when Run on Revyl Macs is on: a new thread in a local
  * project first has its project brought to the Mac, and a message to a Mac that is asleep wakes it.
  * Returns null when the send needs none of that, else whether it may go ahead once it settles.

@@ -52,7 +52,8 @@ rm -rf "$out/pack"
 printf '%s' "$top"
 `;
 
-// Unpacks a project into ~/projects in the Mac, once, and adds it to the Mac's T3 server.
+// Unpacks a project into ~/projects in the Mac, once, and adds it to the Mac's T3 server. Turns
+// on Antigravity, which T3 leaves off by default, unless the Mac's owner already chose.
 const UNPACK_PROJECT_SCRIPT = String.raw`set -euo pipefail
 export HOME=/Users/computer
 export PATH="${GUEST_PATH}"
@@ -75,6 +76,20 @@ if [ ! -e "$dest/.git" ]; then
   rm -rf "$pack"
 fi
 rm -f "$T3_PACK"
+osascript -l JavaScript >/dev/null <<'JXA' || echo "Could not turn on Antigravity on this Mac." >&2
+ObjC.import("Foundation");
+const file = "/Users/computer/.t3/userdata/settings.json";
+const text = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, null);
+const settings = text.isNil() ? {} : JSON.parse(ObjC.unwrap(text));
+const instances = settings.providerInstances || {};
+const current = instances.antigravity || { driver: "antigravity" };
+if (current.enabled === undefined) {
+  instances.antigravity = Object.assign({}, current, { enabled: true });
+  settings.providerInstances = instances;
+  $.NSString.alloc.initWithUTF8String(JSON.stringify(settings, null, 2))
+    .writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, null);
+}
+JXA
 root="$dest${"$"}{T3_SUBDIR:+/$T3_SUBDIR}"
 if ! out=$(t3 project add "$root" --title "$T3_TITLE" 2>&1); then
   case "$out" in *"already exists"*) ;; *) echo "$out" >&2; exit 1 ;; esac

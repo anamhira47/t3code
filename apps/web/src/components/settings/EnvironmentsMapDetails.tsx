@@ -13,6 +13,7 @@ import { LegendList } from "@legendapp/list/react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
+import { useRevylMacForEnvironment, WakeRevylMacButton } from "../RevylMacWake";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import type { EnvironmentPresentation } from "~/state/environments";
@@ -618,8 +619,17 @@ function Reconnect({ environment }: { readonly environment: EnvironmentPresentat
   const gt = useGT();
   const m = useMessages();
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
+  const revylMac = useRevylMacForEnvironment(environment.environmentId);
   const { phase } = environment.connection;
   if (!environment.entry.enabled || phase === "connected" || phase === "unsupported") return null;
+  if (revylMac !== null && revylMac.state !== "running") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-muted-foreground">{gt`Asleep. Its files and threads are saved.`}</span>
+        <WakeRevylMacButton computer={revylMac} variant="outline" />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-muted-foreground">{savedBackendStatus(environment, m).text}</span>

@@ -23670,5 +23670,11 @@
   "ea29dc3ad9f37426": "Det gick inte att starta din Revyl-Mac",
   "8fe227835a95c32e": "Macen tog för lång tid att starta.",
   "0d37806b83851987": "Macen körs men anslöt inte. Försök igen.",
-  "01f021c8ece1e026": "Projektet dök inte upp på Macen."
+  "01f021c8ece1e026": "Projektet dök inte upp på Macen.",
+  "52038589fae36311": [{ "i": 1, "v": "v" }, " sover. Väck den för att ändra dess inställningar."],
+  "4c66a9e2c886bc65": "Sover. Dess filer och trådar är sparade.",
+  "4d82b54adad6e8b5": "Väcker…",
+  "7b75edaacaa8883c": "Slå på den lokala miljön för att använda Revyl-Macar",
+  "554b1d7bbbef8c21": "Den här datorns T3 Code-server skapar, väcker och ansluter dina Revyl-Macar, och den är avstängd.",
+  "6e78187723c3e1e3": "Slå på och starta om"
 }
